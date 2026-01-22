@@ -1,0 +1,6 @@
+@FleetPulse.IngestionService_HostAddress = http://localhost:5298
+
+GET {{FleetPulse.IngestionService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
