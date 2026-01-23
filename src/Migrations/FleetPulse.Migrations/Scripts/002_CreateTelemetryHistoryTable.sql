@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS vehicle_telemetry (
+CREATE TABLE IF NOT EXISTS telemetry_history (
     id BIGSERIAL PRIMARY KEY,
     vehicle_id VARCHAR(50) NOT NULL,
     timestamp TIMESTAMP NOT NULL,
@@ -11,9 +11,8 @@ CREATE TABLE IF NOT EXISTS vehicle_telemetry (
     engine_temperature DOUBLE PRECISION NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'Active',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_vehicle_telemetry_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE
+    CONSTRAINT fk_telemetry_history_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_vehicle_telemetry_vehicle_id ON vehicle_telemetry(vehicle_id);
-CREATE INDEX idx_vehicle_telemetry_timestamp ON vehicle_telemetry(timestamp DESC);
-CREATE INDEX idx_vehicle_telemetry_vehicle_timestamp ON vehicle_telemetry(vehicle_id, timestamp DESC);
+-- B-Tree index on vehicle_id and timestamp for fast querying
+CREATE INDEX idx_telemetry_history_vehicle_timestamp ON telemetry_history USING BTREE (vehicle_id, timestamp DESC);

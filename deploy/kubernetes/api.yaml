@@ -32,16 +32,35 @@ spec:
         ports:
         - containerPort: 8080
         env:
+        # PostgreSQL configuration from ConfigMap
         - name: PostgreSQL__ConnectionString
           valueFrom:
             configMapKeyRef:
               name: fleetpulse-config
               key: POSTGRES_CONNECTION_STRING
+        # Redis configuration from ConfigMap
         - name: Redis__ConnectionString
           valueFrom:
             configMapKeyRef:
               name: fleetpulse-config
               key: REDIS_CONNECTION_STRING
+        # Kafka configuration from ConfigMap
+        - name: Kafka__BootstrapServers
+          valueFrom:
+            configMapKeyRef:
+              name: fleetpulse-config
+              key: KAFKA_BOOTSTRAP_SERVERS
+        # Kafka credentials from Secret
+        - name: Kafka__Username
+          valueFrom:
+            secretKeyRef:
+              name: kafka-credentials
+              key: KAFKA_USERNAME
+        - name: Kafka__Password
+          valueFrom:
+            secretKeyRef:
+              name: kafka-credentials
+              key: KAFKA_PASSWORD
         resources:
           requests:
             memory: "256Mi"

@@ -4,7 +4,14 @@ metadata:
   name: fleetpulse-config
   namespace: fleetpulse
 data:
-  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  # PostgreSQL connection string
   POSTGRES_CONNECTION_STRING: "Host=postgres;Port=5432;Database=fleetpulse;Username=postgres;Password=postgres"
+  
+  # Kafka configuration
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  
+  # Redis configuration
   REDIS_CONNECTION_STRING: "redis:6379"
+  
+  # RabbitMQ configuration
   RABBITMQ_HOST: "rabbitmq"

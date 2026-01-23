@@ -4,6 +4,9 @@ using FleetPulse.Infrastructure.Cache;
 using FleetPulse.Shared.Contracts;
 using StackExchange.Redis;
 
+// Configure Dapper Snake_Case mapping
+DapperSnakeCaseMapper.Configure();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
