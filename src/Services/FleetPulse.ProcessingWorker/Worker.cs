@@ -12,6 +12,9 @@ public class Worker : BackgroundService
     private readonly IConsumer<string, string> _consumer;
     private readonly TelemetryRepository _telemetryRepository;
     private readonly RedisLocationCache _locationCache;
+    private const int BatchSize = 100;
+    private const int BatchTimeoutMs = 1000;
+    private const int KafkaConsumeTimeoutMs = 1000;
 
     public Worker(
         ILogger<Worker> logger,
@@ -33,11 +36,14 @@ public class Worker : BackgroundService
 
         try
         {
+            var batch = new List<VehicleTelemetry>();
+            var lastBatchTime = DateTime.UtcNow;
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
-                    var consumeResult = _consumer.Consume(stoppingToken);
+                    var consumeResult = _consumer.Consume(TimeSpan.FromMilliseconds(KafkaConsumeTimeoutMs));
                     
                     if (consumeResult?.Message?.Value != null)
                     {
@@ -45,8 +51,7 @@ public class Worker : BackgroundService
                         
                         if (telemetry != null)
                         {
-                            // Save to PostgreSQL using Dapper
-                            await _telemetryRepository.InsertTelemetryAsync(telemetry, stoppingToken);
+                            batch.Add(telemetry);
                             
                             // Update Redis with current location (Geo-spatial)
                             await _locationCache.SetLocationAsync(
@@ -54,15 +59,24 @@ public class Worker : BackgroundService
                                 telemetry.Latitude, 
                                 telemetry.Longitude, 
                                 stoppingToken);
-                            
-                            _logger.LogInformation(
-                                "Processed telemetry for vehicle {VehicleId} at ({Lat}, {Lon})", 
-                                telemetry.VehicleId, 
-                                telemetry.Latitude, 
-                                telemetry.Longitude);
-                            
-                            _consumer.Commit(consumeResult);
                         }
+                    }
+
+                    // Process batch if it reaches size limit or timeout
+                    var timeSinceLastBatch = (DateTime.UtcNow - lastBatchTime).TotalMilliseconds;
+                    if (batch.Count >= BatchSize || (batch.Count > 0 && timeSinceLastBatch >= BatchTimeoutMs))
+                    {
+                        // Use bulk insert for high performance
+                        await _telemetryRepository.BulkInsertTelemetryAsync(batch, stoppingToken);
+                        
+                        _logger.LogInformation(
+                            "Processed batch of {Count} telemetry records in {Ms}ms", 
+                            batch.Count, 
+                            (int)timeSinceLastBatch);
+                        
+                        _consumer.Commit();
+                        batch.Clear();
+                        lastBatchTime = DateTime.UtcNow;
                     }
                 }
                 catch (ConsumeException ex)
@@ -71,8 +85,18 @@ public class Worker : BackgroundService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error processing telemetry");
+                    _logger.LogError(ex, "Error processing telemetry batch");
+                    // Clear the batch on error to prevent reprocessing bad data
+                    batch.Clear();
+                    lastBatchTime = DateTime.UtcNow;
                 }
+            }
+
+            // Process any remaining items in the batch
+            if (batch.Count > 0)
+            {
+                await _telemetryRepository.BulkInsertTelemetryAsync(batch, stoppingToken);
+                _consumer.Commit();
             }
         }
         finally
