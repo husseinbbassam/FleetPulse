@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: processing-worker
+  namespace: fleetpulse
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: processing-worker
+  template:
+    metadata:
+      labels:
+        app: processing-worker
+    spec:
+      containers:
+      - name: processing-worker
+        image: fleetpulse/processing-worker:latest
+        env:
+        - name: Kafka__BootstrapServers
+          valueFrom:
+            configMapKeyRef:
+              name: fleetpulse-config
+              key: KAFKA_BOOTSTRAP_SERVERS
+        - name: PostgreSQL__ConnectionString
+          valueFrom:
+            configMapKeyRef:
+              name: fleetpulse-config
+              key: POSTGRES_CONNECTION_STRING
+        - name: Redis__ConnectionString
+          valueFrom:
+            configMapKeyRef:
+              name: fleetpulse-config
+              key: REDIS_CONNECTION_STRING
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
