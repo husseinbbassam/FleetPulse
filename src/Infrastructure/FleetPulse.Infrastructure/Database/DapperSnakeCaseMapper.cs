@@ -10,12 +10,12 @@ public static class DapperSnakeCaseMapper
     {
         SqlMapper.SetTypeMap(
             typeof(FleetPulse.Shared.Models.Vehicle),
-            new CustomPropertyTypeMap(typeof(FleetPulse.Shared.Models.Vehicle), SelectProperty)
+            new CustomPropertyTypeMap(typeof(FleetPulse.Shared.Models.Vehicle), SelectProperty!)
         );
 
         SqlMapper.SetTypeMap(
             typeof(FleetPulse.Shared.Models.VehicleTelemetry),
-            new CustomPropertyTypeMap(typeof(FleetPulse.Shared.Models.VehicleTelemetry), SelectProperty)
+            new CustomPropertyTypeMap(typeof(FleetPulse.Shared.Models.VehicleTelemetry), SelectProperty!)
         );
     }
 
@@ -42,8 +42,11 @@ public static class DapperSnakeCaseMapper
 
     private static string ConvertSnakeCaseToPascalCase(string snakeCase)
     {
+        if (string.IsNullOrEmpty(snakeCase))
+            return snakeCase;
+            
         var parts = snakeCase.Split('_');
         return string.Join("", parts.Select(part =>
-            char.ToUpperInvariant(part[0]) + part.Substring(1).ToLowerInvariant()));
+            part.Length > 0 ? char.ToUpperInvariant(part[0]) + part.Substring(1).ToLowerInvariant() : ""));
     }
 }

@@ -14,6 +14,7 @@ public class Worker : BackgroundService
     private readonly RedisLocationCache _locationCache;
     private const int BatchSize = 100;
     private const int BatchTimeoutMs = 1000;
+    private const int KafkaConsumeTimeoutMs = 1000;
 
     public Worker(
         ILogger<Worker> logger,
@@ -42,7 +43,7 @@ public class Worker : BackgroundService
             {
                 try
                 {
-                    var consumeResult = _consumer.Consume(TimeSpan.FromMilliseconds(100));
+                    var consumeResult = _consumer.Consume(TimeSpan.FromMilliseconds(KafkaConsumeTimeoutMs));
                     
                     if (consumeResult?.Message?.Value != null)
                     {
@@ -84,7 +85,7 @@ public class Worker : BackgroundService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error processing telemetry");
+                    _logger.LogError(ex, "Error processing telemetry batch");
                     // Clear the batch on error to prevent reprocessing bad data
                     batch.Clear();
                     lastBatchTime = DateTime.UtcNow;
