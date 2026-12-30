@@ -356,7 +356,7 @@ CREATE TABLE vehicle_telemetry (
 
 ## License
 
-MIT License
+[MIT](LICENSE)
 
 ## Contributors
 
